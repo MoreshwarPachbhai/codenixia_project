@@ -380,3 +380,44 @@ def test_lead_submission_popup_message_present():
     lead_js_res = client.get("/static/js/lead.js")
     assert lead_js_res.status_code == 200
     assert "Email forwarded successfully. Please check your spam folder." in lead_js_res.text
+
+
+def test_postgres_url_normalization_and_wrapper(monkeypatch):
+    from app.database import (
+        _PgConnectionWrapper,
+        _convert_qmark_to_pyformat,
+        get_database_url,
+        init_db,
+        is_postgres_enabled,
+    )
+
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@ep-demo.neon.tech/neondb?sslmode=require")
+    assert get_database_url().startswith("postgresql://")
+    assert is_postgres_enabled() is True
+
+    # Placeholder conversion preserves '?' inside literals
+    sql = _convert_qmark_to_pyformat("SELECT * FROM leads WHERE name = '?' AND id = ?")
+    assert sql == "SELECT * FROM leads WHERE name = '?' AND id = %s"
+
+    # Mock psycopg wrapper handles INSERT ... RETURNING id and init_db
+    mock_pg_cursor = MagicMock()
+    mock_pg_cursor.fetchone.return_value = {"id": 42}
+    mock_pg_conn = MagicMock()
+    mock_pg_conn.cursor.return_value = mock_pg_cursor
+
+    wrapped_conn = _PgConnectionWrapper(mock_pg_conn)
+    monkeypatch.setattr("app.database._connect_postgres", lambda url: wrapped_conn)
+
+    init_db()
+    executed_sqls = [call.args[0] for call in mock_pg_cursor.execute.call_args_list]
+    assert any("SERIAL PRIMARY KEY" in s for s in executed_sqls)
+
+    cur = wrapped_conn.cursor()
+    cur.execute(
+        "INSERT INTO leads (name, email, interest, created_at) VALUES (?, ?, ?, ?)",
+        ("Ana", "ana@example.com", "AI", "2026-12-04 00:00:00"),
+    )
+    assert cur.lastrowid == 42
+    last_query = mock_pg_cursor.execute.call_args_list[-1].args[0]
+    assert "RETURNING id" in last_query
+    assert "%s" in last_query
