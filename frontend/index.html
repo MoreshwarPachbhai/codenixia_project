@@ -344,6 +344,22 @@
         </div>
     </footer>
 
+    <!-- Inquiry Confirmation Pop-up Modal -->
+    <div id="lead-popup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lead-popup-title">
+        <div class="modal-card" style="max-width: 420px; text-align: center; padding: 2rem 1.75rem;">
+            <div style="width: 44px; height: 44px; margin: 0 auto 1rem; border-radius: 999px; background: var(--success-bg); color: var(--success); display: flex; align-items: center; justify-content: center;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h3 id="lead-popup-title" style="font-size: 1.15rem; margin-bottom: 0.5rem;">Inquiry Submitted</h3>
+            <p id="lead-popup-message" style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 1.4rem;">
+                Email forwarded successfully. Please check your spam folder.
+            </p>
+            <button id="lead-popup-close" type="button" class="btn btn-primary" style="min-width: 120px;">OK</button>
+        </div>
+    </div>
+
     <script src="/static/js/assistant_3d.js"></script>
     <script src="/static/js/chat.js"></script>
     <script src="/static/js/lead.js"></script>

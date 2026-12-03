@@ -369,3 +369,14 @@ def test_student_confirmation_email_minimizes_spam_triggers():
 
     js_res = client.get("/static/js/admin.js")
     assert "MailApp.sendEmail(mail);" in js_res.text
+
+
+def test_lead_submission_popup_message_present():
+    index_res = client.get("/")
+    assert index_res.status_code == 200
+    assert "lead-popup-modal" in index_res.text
+    assert "Email forwarded successfully. Please check your spam folder." in index_res.text
+
+    lead_js_res = client.get("/static/js/lead.js")
+    assert lead_js_res.status_code == 200
+    assert "Email forwarded successfully. Please check your spam folder." in lead_js_res.text

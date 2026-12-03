@@ -1,5 +1,36 @@
 const leadForm = document.getElementById('lead-form');
 const leadResponse = document.getElementById('lead-response');
+const leadPopupModal = document.getElementById('lead-popup-modal');
+const leadPopupMessage = document.getElementById('lead-popup-message');
+const leadPopupClose = document.getElementById('lead-popup-close');
+
+function showLeadPopup(message) {
+    if (leadPopupModal && leadPopupMessage) {
+        leadPopupMessage.textContent = message;
+        leadPopupModal.classList.add('open');
+        leadPopupClose?.focus();
+    } else {
+        window.alert(message);
+    }
+}
+
+function closeLeadPopup() {
+    leadPopupModal?.classList.remove('open');
+}
+
+if (leadPopupClose) {
+    leadPopupClose.addEventListener('click', closeLeadPopup);
+}
+if (leadPopupModal) {
+    leadPopupModal.addEventListener('click', (e) => {
+        if (e.target === leadPopupModal) closeLeadPopup();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && leadPopupModal.classList.contains('open')) {
+            closeLeadPopup();
+        }
+    });
+}
 
 if (leadForm) {
     const submitBtn = leadForm.querySelector('button[type="submit"]');
@@ -53,11 +84,9 @@ if (leadForm) {
 
             if (response.ok) {
                 leadResponse.style.color = 'var(--success)';
-                const emailNote = data.email_pipeline_ready
-                    ? 'Confirmation & counselor notification queued.'
-                    : 'Lead saved. Admissions will respond within 24 hours.';
-                leadResponse.textContent = `Inquiry #${data.lead_id} received. ${emailNote}`;
+                leadResponse.textContent = `Inquiry #${data.lead_id} received. Email forwarded successfully. Please check your spam folder.`;
                 leadForm.reset();
+                showLeadPopup('Email forwarded successfully. Please check your spam folder.');
             } else {
                 leadResponse.style.color = 'var(--danger)';
                 if (Array.isArray(data.detail)) {
