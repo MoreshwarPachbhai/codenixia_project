@@ -255,3 +255,29 @@ def test_email_auto_mode_handles_blocked_smtp_port_gracefully(monkeypatch, tmp_p
     assert result["ok"] is True
     assert result["status"] == "sent_outbox"
     assert "Render Free Tier blocks outbound SMTP" in (result["error"] or "")
+
+
+def test_render_environment_auto_skips_blocked_smtp_and_flags_smtp_mode(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("RENDER_ALLOW_SMTP", raising=False)
+    monkeypatch.setattr("app.services.email_service.OUTBOX_DIR", tmp_path / "render_outbox")
+    monkeypatch.setattr("app.services.email_service.settings.BREVO_API_KEY", "")
+    monkeypatch.setattr("app.services.email_service.settings.RESEND_API_KEY", "")
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_WEBHOOK_URL", "")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_USER", "bot@codenixia.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PASSWORD", "app-pass-123")
+
+    # Explicit smtp mode on Render Free Tier warns immediately
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "smtp")
+    smtp_status = get_email_service_status()
+    assert smtp_status["ready"] is False
+    assert "Render Free Tier blocks outbound SMTP" in smtp_status["reason"]
+
+    # Auto mode on Render skips blocked SMTP immediately without hanging
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "auto")
+    auto_status = get_email_service_status()
+    assert auto_status["ready"] is True
+    assert auto_status["effective_provider"] == "outbox"
+    res = send_test_email("student@example.com")
+    assert res["ok"] is True
+    assert res["status"] == "sent_outbox"

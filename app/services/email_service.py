@@ -48,18 +48,27 @@ def _ipv4_create_connection(host: str, port: int, timeout: float, source_address
     return socket.create_connection((host, port), timeout, source_address)
 
 
+def is_render_environment() -> bool:
+    return os.getenv("RENDER", "").strip().lower() in ("1", "true", "yes")
+
+
+def render_allows_smtp() -> bool:
+    return os.getenv("RENDER_ALLOW_SMTP", "").strip().lower() in ("1", "true", "yes")
+
+
 def _open_smtp_client(host: str, port: int, use_ssl: bool):
     """Opens smtplib client, preferring IPv4 sockets when using real stdlib classes."""
+    timeout = getattr(settings, "SMTP_TIMEOUT", 15)
     cls = smtplib.SMTP_SSL if use_ssl else smtplib.SMTP
     if isinstance(cls, type):
         class _IPv4Client(cls):  # type: ignore[misc, valid-type]
-            def _get_socket(self, target_host, target_port, timeout):
+            def _get_socket(self, target_host, target_port, sock_timeout):
                 return _ipv4_create_connection(
-                    target_host, target_port, timeout, self.source_address
+                    target_host, target_port, sock_timeout, self.source_address
                 )
 
-        return _IPv4Client(host, port, timeout=15)
-    return cls(host, port, timeout=15)
+        return _IPv4Client(host, port, timeout=timeout)
+    return cls(host, port, timeout=timeout)
 
 
 def is_local_smtp_server() -> bool:
@@ -556,7 +565,7 @@ def send_email_message(
         if is_webhook_configured():
             return _send_via_webhook(to_email, subject, text_body, html_body, reply_to, lead_id, email_type)
         smtp_ok, _ = is_smtp_configured()
-        if smtp_ok:
+        if smtp_ok and not (is_render_environment() and not render_allows_smtp()):
             ok, status, err = _send_via_smtp(msg, to_email, subject, text_body, lead_id, email_type)
             if ok:
                 return ok, status, err
@@ -564,7 +573,15 @@ def send_email_message(
                 msg, to_email, subject, text_body, lead_id, email_type,
                 note=f"Fallback to outbox after SMTP error: {err}",
             )
-        return _send_via_outbox(msg, to_email, subject, text_body, lead_id, email_type)
+        outbox_note = (
+            "Render Free Tier blocks SMTP ports 25/465/587; saved to Local Outbox. "
+            "Set EMAIL_WEBHOOK_URL, BREVO_API_KEY, or RESEND_API_KEY for live inbox delivery."
+            if (is_render_environment() and not render_allows_smtp())
+            else None
+        )
+        return _send_via_outbox(
+            msg, to_email, subject, text_body, lead_id, email_type, note=outbox_note
+        )
 
     return _send_via_smtp(msg, to_email, subject, text_body, lead_id, email_type)
 
@@ -767,6 +784,8 @@ def get_email_service_status() -> Dict[str, Any]:
     webhook_ok = is_webhook_configured()
     mode = (settings.EMAIL_MODE or "smtp").lower()
 
+    on_render_blocked = is_render_environment() and not render_allows_smtp()
+
     if mode == "brevo":
         effective_provider = "brevo"
         ready = brevo_ok
@@ -786,20 +805,36 @@ def get_email_service_status() -> Dict[str, Any]:
     elif mode == "auto":
         if brevo_ok:
             effective_provider = "brevo"
+            reason = None
         elif resend_ok:
             effective_provider = "resend"
+            reason = None
         elif webhook_ok:
             effective_provider = "webhook"
-        elif smtp_ok:
+            reason = None
+        elif smtp_ok and not on_render_blocked:
             effective_provider = "smtp"
+            reason = None
         else:
             effective_provider = "outbox"
+            reason = (
+                "Render Free Tier blocks SMTP ports 25/465/587; Auto mode is saving emails to Local Outbox. "
+                "Add EMAIL_WEBHOOK_URL, BREVO_API_KEY, or RESEND_API_KEY for live inbox delivery."
+                if on_render_blocked
+                else smtp_reason
+            )
         ready = True
-        reason = None if effective_provider != "outbox" else smtp_reason
     else:
         effective_provider = "smtp"
-        ready = smtp_ok
-        reason = None if smtp_ok else smtp_reason
+        if on_render_blocked:
+            ready = False
+            reason = (
+                "Render Free Tier blocks outbound SMTP ports (25/465/587). "
+                "Click Configure and switch Delivery Mode to Webhook (Google Apps Script), Brevo, Resend, or Auto."
+            )
+        else:
+            ready = smtp_ok
+            reason = None if smtp_ok else smtp_reason
 
     return {
         "email_mode": mode,

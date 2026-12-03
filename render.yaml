@@ -1,13 +1,30 @@
 services:
   - type: web
     name: codenixia-ai-assistant
-    env: python
+    runtime: python
     region: ohio
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
+      - key: EMAIL_MODE
+        value: auto
+      - key: ADMIN_EMAIL
+        value: marvel16com@gmail.com
+      - key: SEND_CONFIRMATION_EMAIL
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: EMAIL_WEBHOOK_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false

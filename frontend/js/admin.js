@@ -19,6 +19,7 @@ const testEmailBtn = document.getElementById('test-email-btn');
 const resendPendingBtn = document.getElementById('resend-pending-btn');
 const toggleEmailConfigBtn = document.getElementById('toggle-email-config-btn');
 const emailConfigForm = document.getElementById('email-config-form');
+const copyGasBtn = document.getElementById('copy-gas-btn');
 
 const detailModal = document.getElementById('detail-modal');
 const modalTitle = document.getElementById('modal-title');
@@ -499,6 +500,31 @@ toggleEmailConfigBtn.addEventListener('click', () => {
     const isHidden = emailConfigForm.style.display === 'none';
     emailConfigForm.style.display = isHidden ? 'block' : 'none';
 });
+
+if (copyGasBtn) {
+    copyGasBtn.addEventListener('click', async () => {
+        const script = [
+            'function doPost(e) {',
+            '  var data = JSON.parse(e.postData.contents);',
+            '  MailApp.sendEmail({',
+            '    to: data.to,',
+            '    subject: data.subject,',
+            '    body: data.text,',
+            '    htmlBody: data.html,',
+            '    replyTo: data.reply_to',
+            '  });',
+            '  return ContentService.createTextOutput(JSON.stringify({ ok: true }))',
+            '    .setMimeType(ContentService.MimeType.JSON);',
+            '}',
+        ].join('\n');
+        try {
+            await navigator.clipboard.writeText(script);
+            setEmailFeedback('Google Apps Script copied! Deploy it as a Web App at script.google.com and paste the /exec URL above.', 'var(--success)');
+        } catch {
+            showModal('Google Apps Script (Webhook Relay)', script);
+        }
+    });
+}
 
 emailConfigForm.addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -3,7 +3,7 @@ import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DB_FILE = str(BASE_DIR / "app" / "data" / "assistant.db")
+DB_FILE = os.getenv("DATABASE_PATH") or str(BASE_DIR / "app" / "data" / "assistant.db")
 
 
 def get_db_connection():
