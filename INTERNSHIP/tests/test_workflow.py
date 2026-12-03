@@ -1,0 +1,213 @@
+import os
+from unittest.mock import MagicMock
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+import pytest
+
+from main import app
+from app.database import get_db_connection
+from app.models import ChatRequest, LeadCreateRequest
+from app.services.email_service import (
+    get_email_service_status,
+    send_lead_notification_email,
+    send_test_email,
+)
+
+client = TestClient(app)
+
+
+def test_email_outbox_mode_creates_eml_and_logs(monkeypatch, tmp_path):
+    outbox_dir = tmp_path / "outbox"
+    monkeypatch.setattr("app.services.email_service.OUTBOX_DIR", outbox_dir)
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "outbox")
+    monkeypatch.setattr("app.services.email_service.settings.ADMIN_EMAIL", "admissions@codenixia.com")
+    monkeypatch.setattr("app.services.email_service.settings.SEND_CONFIRMATION_EMAIL", True)
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        """
+        INSERT INTO leads (name, email, phone, interest, message, created_at, email_status)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        ("Sam Lee", "sam@example.com", "555-0100", "DevOps & CI/CD Engineering", "Need weekend batch", "2026-12-03 10:00:00", "pending"),
+    )
+    lead_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+
+    res = send_lead_notification_email(
+        lead_id, "Sam Lee", "sam@example.com", "555-0100", "DevOps & CI/CD Engineering", "Need weekend batch"
+    )
+    assert res["ok"] is True
+    assert res["status"] == "sent_outbox"
+    assert res["confirmation_status"] == "sent_outbox"
+
+    eml_files = list(outbox_dir.glob("*.eml"))
+    assert len(eml_files) == 2  # admin notification + student confirmation
+
+    conn = get_db_connection()
+    lead = conn.execute("SELECT email_status, confirmation_status FROM leads WHERE id = ?", (lead_id,)).fetchone()
+    logs = conn.execute("SELECT email_type, status FROM email_logs WHERE lead_id = ?", (lead_id,)).fetchall()
+    conn.close()
+
+    assert lead["email_status"] == "sent_outbox"
+    assert lead["confirmation_status"] == "sent_outbox"
+    assert len(logs) == 2
+
+
+def test_email_smtp_starttls_delivery(monkeypatch):
+    mock_smtp_instance = MagicMock()
+    mock_smtp_cls = MagicMock(return_value=mock_smtp_instance)
+    monkeypatch.setattr("app.services.email_service.smtplib.SMTP", mock_smtp_cls)
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "smtp")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_SERVER", "smtp.gmail.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PORT", 587)
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_USER", "bot@codenixia.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PASSWORD", "app-pass-123")
+    monkeypatch.setattr("app.services.email_service.settings.ADMIN_EMAIL", "admissions@codenixia.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_USE_TLS", True)
+
+    result = send_test_email("admin@codenixia.com")
+    assert result["ok"] is True
+    assert result["status"] == "sent"
+    mock_smtp_cls.assert_called_once_with("smtp.gmail.com", 587, timeout=15)
+    mock_smtp_instance.starttls.assert_called_once()
+    mock_smtp_instance.login.assert_called_once_with("bot@codenixia.com", "app-pass-123")
+    mock_smtp_instance.sendmail.assert_called_once()
+
+
+def test_email_smtp_ssl_port_465(monkeypatch):
+    mock_ssl_instance = MagicMock()
+    mock_ssl_cls = MagicMock(return_value=mock_ssl_instance)
+    monkeypatch.setattr("app.services.email_service.smtplib.SMTP_SSL", mock_ssl_cls)
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "smtp")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_SERVER", "smtp.gmail.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PORT", 465)
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_USER", "bot@codenixia.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PASSWORD", "app-pass-123")
+    monkeypatch.setattr("app.services.email_service.settings.ADMIN_EMAIL", "admissions@codenixia.com")
+
+    result = send_test_email("admin@codenixia.com")
+    assert result["ok"] is True
+    mock_ssl_cls.assert_called_once_with("smtp.gmail.com", 465, timeout=15)
+    mock_ssl_instance.login.assert_called_once()
+
+
+def test_admin_email_endpoints_and_resend(monkeypatch):
+    monkeypatch.setattr("app.routes.admin.settings.ADMIN_PASSWORD", "secret123")
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "outbox")
+
+    # Create lead first
+    res = client.post(
+        "/api/leads",
+        json={
+            "name": "Alex Morgan",
+            "email": "alex@example.com",
+            "interest": "Cloud Computing & Architecture",
+            "message": "Tell me about IAM labs",
+        },
+    )
+    assert res.status_code == 201
+    lead_id = res.json()["lead_id"]
+
+    # Check email status endpoint
+    status_res = client.get("/api/admin/email-status", headers={"X-Admin-Password": "secret123"})
+    assert status_res.status_code == 200
+    assert status_res.json()["email"]["ready"] is True
+
+    # Trigger test email endpoint
+    test_res = client.post(
+        "/api/admin/test-email",
+        json={"recipient": "qa@example.com"},
+        headers={"X-Admin-Password": "secret123"},
+    )
+    assert test_res.status_code == 200
+    assert test_res.json()["result"]["ok"] is True
+
+    # Resend for specific lead
+    resend_res = client.post(
+        f"/api/admin/leads/{lead_id}/resend-email",
+        headers={"X-Admin-Password": "secret123"},
+    )
+    assert resend_res.status_code == 200
+    assert resend_res.json()["result"]["ok"] is True
+
+    # Check email logs endpoint
+    logs_res = client.get("/api/admin/emails", headers={"X-Admin-Password": "secret123"})
+    assert logs_res.status_code == 200
+    assert logs_res.json()["count"] >= 2
+
+
+def test_chat_survives_db_logging_failure(monkeypatch):
+    monkeypatch.setattr("app.services.llm_service.settings.GEMINI_API_KEY", "")
+    monkeypatch.setattr(
+        "app.routes.chat.get_db_connection",
+        lambda: (_ for _ in ()).throw(RuntimeError("Simulated DB failure")),
+    )
+    res = client.post("/api/chat", json={"session_id": "s-err", "message": "Hello"})
+    assert res.status_code == 200
+    assert "created_at" in res.json()
+
+
+def test_whitespace_validation_rejected():
+    with pytest.raises(ValidationError):
+        LeadCreateRequest(name="   ", email="a@b.com", interest="AI")
+
+    with pytest.raises(ValidationError):
+        ChatRequest(session_id="sess", message="   ")
+
+
+def test_frontend_contains_business_info_details():
+    res = client.get("/")
+    assert res.status_code == 200
+    html = res.text
+    for expected in [
+        "AI &amp; Business Automation Bootcamp",
+        "$499",
+        "Data Science &amp; Advanced Data Analytics",
+        "$799",
+        "Cloud Computing &amp; Architecture",
+        "DevOps &amp; CI/CD Engineering",
+        "$699",
+        "100% money-back guarantee within the first 7 days",
+        "24 hours",
+        "Certificate of Completion",
+        "mock technical interviews",
+        "marvel16com@gmail.com",
+        "Codenixia AI Agent",
+        "Ask Codenixia AI",
+    ]:
+        assert expected in html, f"Missing expected business info in UI: {expected}"
+
+
+def test_calm_saas_palette_applied():
+    res = client.get("/static/css/style.css")
+    assert res.status_code == 200
+    css = res.text
+    for color in ["#101828", "#2F6BFF", "#475467", "#D0D5DD", "#FFFFFF"]:
+        assert color in css, f"Missing Calm SaaS color {color}"
+
+
+def test_email_status_never_leaks_password(monkeypatch):
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PASSWORD", "super_secret_pw")
+    status = get_email_service_status()
+    assert "super_secret_pw" not in str(status)
+    assert status["smtp_password_set"] is True
+
+
+def test_email_auto_mode_falls_back_to_outbox_when_unconfigured(monkeypatch, tmp_path):
+    outbox_dir = tmp_path / "auto_outbox"
+    monkeypatch.setattr("app.services.email_service.OUTBOX_DIR", outbox_dir)
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "auto")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_USER", "your_email@gmail.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PASSWORD", "your_email_password")
+
+    status = get_email_service_status()
+    assert status["ready"] is True
+    assert status["effective_provider"] == "outbox"
+
+    result = send_test_email("student@example.com")
+    assert result["ok"] is True
+    assert result["status"] == "sent_outbox"
+    assert len(list(outbox_dir.glob("*.eml"))) == 1

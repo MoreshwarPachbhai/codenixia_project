@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Codenixia | AI, Data Science, Cloud &amp; DevOps Training</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="/" class="brand">
+                <span class="brand-mark">C</span>
+                <span>Codenixia</span>
+            </a>
+            <nav class="nav-links">
+                <a href="#programs">Programs</a>
+                <a href="#career">Career Support</a>
+                <a href="#faq">Admissions &amp; FAQ</a>
+                <a href="#apply">Apply</a>
+                <a href="/admin">Admin</a>
+                <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle color theme">Dark</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-badge">
+                <span class="status-dot"></span>
+                <span>24/7 AI Admissions Assistant</span>
+            </div>
+            <h1>Practical training in AI, Data Science, Cloud &amp; DevOps.</h1>
+            <p class="hero-subtitle">
+                Codenixia pairs industry-focused technical bootcamps with an autonomous 24/7 front desk—resolving student queries instantly, persisting every inquiry, and automating counselor notifications so zero leads are lost.
+            </p>
+            <div class="hero-actions">
+                <a href="#apply" class="btn btn-primary">Apply for Next Cohort</a>
+                <button type="button" id="open-assistant-btn" class="btn btn-secondary">Ask Codenixia Assistant</button>
+            </div>
+
+            <div class="workflow-strip">
+                <div class="workflow-step">
+                    <div class="workflow-num">01</div>
+                    <h4>Ask AI</h4>
+                    <p>24/7 answers grounded strictly in official Codenixia curriculum and policy docs.</p>
+                </div>
+                <div class="workflow-step">
+                    <div class="workflow-num">02</div>
+                    <h4>Submit Inquiry</h4>
+                    <p>Choose your target program and share your goals via the Lead Capture Form.</p>
+                </div>
+                <div class="workflow-step">
+                    <div class="workflow-num">03</div>
+                    <h4>Instant Automation</h4>
+                    <p>Immediate SQLite persistence plus automated admin &amp; student confirmation emails.</p>
+                </div>
+                <div class="workflow-step">
+                    <div class="workflow-num">04</div>
+                    <h4>24h Counselor Reply</h4>
+                    <p>Our admissions team reviews your inquiry and follows up within 24 hours.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Us & EdTech Problem Solved -->
+        <section id="about" class="section">
+            <div class="section-header">
+                <span class="eyebrow">About Codenixia</span>
+                <h2>Built to eliminate admissions delays.</h2>
+                <p>Modern engineering education requires responsive, transparent guidance from the very first question.</p>
+            </div>
+            <div class="grid-2">
+                <div class="card-subtle">
+                    <span class="eyebrow">The EdTech Challenge</span>
+                    <h3 style="margin-bottom: 0.5rem;">Manual inquiry management</h3>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">
+                        Traditional coaching institutes struggle with delayed student responses, disorganized lead tracking, and high drop-off rates caused by manual inquiry handling.
+                    </p>
+                </div>
+                <div class="card">
+                    <span class="eyebrow">The Codenixia Solution</span>
+                    <h3 style="margin-bottom: 0.5rem;">Autonomous AI front desk</h3>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">
+                        Our platform delivers 24/7 student query resolution via the Codenixia Assistant, instant database lead persistence, and automated background SMTP notifications to admissions counselors.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Courses & Curriculum -->
+        <section id="programs" class="section">
+            <div class="section-header">
+                <span class="eyebrow">Course Catalog</span>
+                <h2>Flagship Training Programs</h2>
+                <p>Select any program below to pre-fill your admissions inquiry.</p>
+            </div>
+            <div class="grid-2">
+                <article class="course-card">
+                    <div>
+                        <div class="course-top">
+                            <h3>AI &amp; Business Automation Bootcamp</h3>
+                            <span class="course-price">$499</span>
+                        </div>
+                        <div class="course-meta">
+                            <span class="pill">8 Weeks</span>
+                            <span class="pill">Weekend &amp; Evening batches</span>
+                        </div>
+                        <p class="course-curriculum">
+                            <strong>Curriculum:</strong> Python, FastAPI, SQLite, Gemini API integration, and workflow automation.
+                        </p>
+                    </div>
+                    <button type="button" class="course-action" onclick="selectCourse('AI & Business Automation Bootcamp')">Select program &rarr;</button>
+                </article>
+
+                <article class="course-card">
+                    <div>
+                        <div class="course-top">
+                            <h3>Data Science &amp; Advanced Data Analytics</h3>
+                            <span class="course-price">$799</span>
+                        </div>
+                        <div class="course-meta">
+                            <span class="pill">12 Weeks</span>
+                        </div>
+                        <p class="course-curriculum">
+                            <strong>Curriculum:</strong> Python, Pandas, SQL, Tableau, machine learning models, and predictive analytics.
+                        </p>
+                    </div>
+                    <button type="button" class="course-action" onclick="selectCourse('Data Science & Advanced Data Analytics')">Select program &rarr;</button>
+                </article>
+
+                <article class="course-card">
+                    <div>
+                        <div class="course-top">
+                            <h3>Cloud Computing &amp; Architecture</h3>
+                            <span class="course-price">$699</span>
+                        </div>
+                        <div class="course-meta">
+                            <span class="pill">10 Weeks</span>
+                        </div>
+                        <p class="course-curriculum">
+                            <strong>Curriculum:</strong> AWS/Azure cloud infrastructure, serverless deployments, IAM security, and cost optimization.
+                        </p>
+                    </div>
+                    <button type="button" class="course-action" onclick="selectCourse('Cloud Computing & Architecture')">Select program &rarr;</button>
+                </article>
+
+                <article class="course-card">
+                    <div>
+                        <div class="course-top">
+                            <h3>DevOps &amp; CI/CD Engineering</h3>
+                            <span class="course-price">$699</span>
+                        </div>
+                        <div class="course-meta">
+                            <span class="pill">10 Weeks</span>
+                        </div>
+                        <p class="course-curriculum">
+                            <strong>Curriculum:</strong> Docker, Kubernetes, GitHub Actions, Terraform, and automated infrastructure pipelines.
+                        </p>
+                    </div>
+                    <button type="button" class="course-action" onclick="selectCourse('DevOps & CI/CD Engineering')">Select program &rarr;</button>
+                </article>
+            </div>
+        </section>
+
+        <!-- Certification & Career Support -->
+        <section id="career" class="section">
+            <div class="section-header">
+                <span class="eyebrow">Outcomes</span>
+                <h2>Certification &amp; Career Support</h2>
+                <p>Every Codenixia graduate receives verified credentials and structured job-readiness support.</p>
+            </div>
+            <div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-bottom: 0.5rem;">Verified Certificate of Completion</h3>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">
+                        Every graduate receives a verified Codenixia Certificate of Completion backed by a unique secure credential ID designed to showcase on LinkedIn and resumes.
+                    </p>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom: 0.5rem;">Placement &amp; Internship Support</h3>
+                    <p style="font-size: 0.9rem; color: var(--text-muted);">
+                        Includes structured resume reviews, mock technical interviews, and direct referral partnerships with partner tech companies to help students secure internships and full-time roles.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admissions & FAQs -->
+        <section id="faq" class="section">
+            <div class="section-header">
+                <span class="eyebrow">Admissions &amp; FAQs</span>
+                <h2>Clear policies, zero guesswork.</h2>
+            </div>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <h4>How do I apply?</h4>
+                    <p>Submit your details through our Lead Capture Form below with your course selection. You will receive an automated confirmation email, and our admissions team responds within 24 hours (<a href="mailto:marvel16com@gmail.com" style="color: var(--brand); text-decoration: none;">marvel16com@gmail.com</a>).</p>
+                </div>
+                <div class="faq-item">
+                    <h4>What is your refund policy?</h4>
+                    <p>Every enrollment is covered by a <strong>100% money-back guarantee within the first 7 days</strong> of enrollment.</p>
+                </div>
+                <div class="faq-item">
+                    <h4>How does the Codenixia Assistant answer questions?</h4>
+                    <p>The Codenixia Assistant answers strictly from our verified official business and course catalog documentation. For custom inquiries or pricing negotiations, please submit the Lead Capture Form to connect directly with an admissions counselor.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lead Capture Form -->
+        <section id="apply" class="section">
+            <div class="card">
+                <div class="section-header" style="margin-bottom: 1.25rem;">
+                    <span class="eyebrow">Admissions Inquiry</span>
+                    <h2>Lead Capture Form</h2>
+                    <p>Submit your details to join an upcoming cohort. Triggers instant database logging, counselor alert email, and student confirmation.</p>
+                </div>
+                <form id="lead-form">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="lead-name">Full Name *</label>
+                            <input type="text" id="lead-name" required minlength="2" placeholder="Jane Doe">
+                        </div>
+                        <div class="form-group">
+                            <label for="lead-email">Email Address *</label>
+                            <input type="email" id="lead-email" required placeholder="jane@example.com">
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="lead-phone">Phone Number</label>
+                            <input type="text" id="lead-phone" placeholder="+1 (555) 019-2834">
+                        </div>
+                        <div class="form-group">
+                            <label for="lead-interest">Course Interest *</label>
+                            <select id="lead-interest" required>
+                                <option value="AI & Business Automation Bootcamp">AI &amp; Business Automation Bootcamp ($499 · 8 Weeks)</option>
+                                <option value="Data Science & Advanced Data Analytics">Data Science &amp; Advanced Data Analytics ($799 · 12 Weeks)</option>
+                                <option value="Cloud Computing & Architecture">Cloud Computing &amp; Architecture ($699 · 10 Weeks)</option>
+                                <option value="DevOps & CI/CD Engineering">DevOps &amp; CI/CD Engineering ($699 · 10 Weeks)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lead-message">Message or Questions</label>
+                        <textarea id="lead-message" rows="3" placeholder="Share your background, preferred batch schedule, or custom questions..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Inquiry</button>
+                </form>
+                <div id="lead-response" class="form-status" role="status" aria-live="polite"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Agentic Floating Assistant -->
+    <button id="rufus-btn" class="agent-launcher" type="button" title="Open Codenixia AI Agent" aria-label="Open Codenixia AI Agent">
+        <span class="agent-launcher-orb">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+                <path d="M5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9L5 17z"></path>
+            </svg>
+        </span>
+        <span class="agent-launcher-label">Ask Codenixia AI</span>
+    </button>
+
+    <div id="rufus-drawer" class="rufus-drawer" aria-label="Codenixia AI Agent">
+        <div class="rufus-header">
+            <div class="rufus-title-wrap">
+                <span class="agent-avatar" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+                    </svg>
+                </span>
+                <div>
+                    <div class="rufus-title">Codenixia AI Agent</div>
+                    <div class="rufus-subtitle">
+                        <span class="status-dot"></span>
+                        <span>24/7 Admissions &amp; Course Advisor</span>
+                    </div>
+                </div>
+            </div>
+            <div class="rufus-header-actions">
+                <button id="clear-chat-btn" class="rufus-icon-action" type="button" title="Start a new chat session">New Chat</button>
+                <button id="rufus-close" class="rufus-close-btn" type="button" aria-label="Close chat">&times;</button>
+            </div>
+        </div>
+        <div class="rufus-body">
+            <div class="agent-visual-strip">
+                <div id="canvas-container" aria-hidden="true"></div>
+                <div class="agent-telemetry">
+                    <div id="agent-telemetry-title" class="agent-telemetry-title">Agent Ready</div>
+                    <div id="agent-telemetry-step" class="agent-telemetry-step">Grounded in Codenixia catalog &amp; policies</div>
+                </div>
+            </div>
+
+            <div class="rufus-suggestions">
+                <button type="button" class="suggestion-chip" onclick="askPreset('What is the AI & Business Automation Bootcamp fee and curriculum?')">AI Bootcamp</button>
+                <button type="button" class="suggestion-chip" onclick="askPreset('Tell me about Data Science & Advanced Data Analytics')">Data Science</button>
+                <button type="button" class="suggestion-chip" onclick="askPreset('Compare Cloud Computing and DevOps courses')">Cloud &amp; DevOps</button>
+                <button type="button" class="suggestion-chip" onclick="askPreset('What certificates and placement support do you offer?')">Careers</button>
+                <button type="button" class="suggestion-chip" onclick="askPreset('What is your refund policy?')">7-Day Refund</button>
+            </div>
+
+            <div id="chat-box" class="chat-box">
+                <div class="message bot">Hello. I am the Codenixia AI Agent. Ask me about our programs, tuition fees, curriculum, certification, career support, or our 7-day refund policy.</div>
+            </div>
+
+            <div class="chat-input-group">
+                <input type="text" id="user-input" placeholder="Ask about courses, fees, or admissions..." aria-label="Chat message">
+                <button id="send-btn" class="btn btn-primary" type="button" aria-label="Send message">
+                    <span>Send</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+            <div class="chat-footnote">Verified answers from Codenixia docs · Admissions: marvel16com@gmail.com</div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-inner">
+            <span>Codenixia &mdash; AI, Data Science, Cloud &amp; DevOps Training Institute</span>
+            <span class="system-status-pill">
+                <span>System:</span>
+                <span id="system-status">Checking...</span>
+            </span>
+        </div>
+    </footer>
+
+    <script src="/static/js/assistant_3d.js"></script>
+    <script src="/static/js/chat.js"></script>
+    <script src="/static/js/lead.js"></script>
+    <script>
+        const rufusBtn = document.getElementById('rufus-btn');
+        const rufusDrawer = document.getElementById('rufus-drawer');
+        const rufusClose = document.getElementById('rufus-close');
+        const openAssistantBtn = document.getElementById('open-assistant-btn');
+
+        function openDrawer() {
+            rufusDrawer.classList.add('active');
+            document.getElementById('user-input').focus();
+        }
+
+        rufusBtn.addEventListener('click', () => rufusDrawer.classList.toggle('active'));
+        rufusClose.addEventListener('click', () => rufusDrawer.classList.remove('active'));
+        if (openAssistantBtn) openAssistantBtn.addEventListener('click', openDrawer);
+
+        function askPreset(q) {
+            openDrawer();
+            document.getElementById('user-input').value = q;
+            sendChatMessage();
+        }
+
+        function selectCourse(courseName) {
+            const select = document.getElementById('lead-interest');
+            if (select) select.value = courseName;
+            document.getElementById('apply').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => document.getElementById('lead-name').focus(), 350);
+        }
+
+        const themeToggle = document.getElementById('theme-toggle');
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.body.classList.toggle('dark-theme', isDark);
+            if (themeToggle) themeToggle.textContent = isDark ? 'Light' : 'Dark';
+        }
+        applyTheme(localStorage.getItem('theme') || 'light');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const next = document.body.classList.contains('dark-theme') ? 'light' : 'dark';
+                localStorage.setItem('theme', next);
+                applyTheme(next);
+            });
+        }
+
+        fetch('/health')
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('system-status');
+                if (data.status === 'ok') {
+                    badge.textContent = 'Online';
+                    badge.style.color = 'var(--success)';
+                } else {
+                    badge.textContent = 'Offline';
+                    badge.style.color = 'var(--danger)';
+                }
+            })
+            .catch(() => {
+                const badge = document.getElementById('system-status');
+                badge.textContent = 'Offline';
+                badge.style.color = 'var(--danger)';
+            });
+    </script>
+</body>
+</html>
