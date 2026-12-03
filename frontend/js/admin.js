@@ -96,7 +96,7 @@ async function verifyPassword(pw) {
 async function verifyAndLoadAdmin() {
     const candidate = passwordInput.value.trim();
     if (!candidate) {
-        loginError.textContent = 'Please enter the admin password.';
+        loginError.textContent = 'Please enter your password to continue.';
         return;
     }
 
@@ -110,7 +110,7 @@ async function verifyAndLoadAdmin() {
             showAuthenticatedUI();
             loadAdminData();
         } else {
-            loginError.textContent = 'Invalid admin password. Check ADMIN_PASSWORD in .env.';
+            loginError.textContent = 'Invalid password. Please try again.';
         }
     } catch {
         loginError.textContent = 'Network error during authentication.';
@@ -154,34 +154,23 @@ async function loadEmailStatus() {
 }
 
 function renderEmailStatus(info) {
-    const providerNames = {
-        brevo: 'Brevo HTTPS API',
-        resend: 'Resend HTTPS API',
-        webhook: 'HTTPS Webhook / Apps Script',
-        smtp: 'SMTP',
-        outbox: 'Local Outbox (.eml)',
-    };
-    const activeLabel = providerNames[info.effective_provider] || info.effective_provider || 'SMTP';
-    const modeLabel = info.email_mode === 'auto' ? `Auto (${activeLabel})` : activeLabel;
     const badgeClass = info.ready ? 'badge-sent' : 'badge-pending';
-    const readyLabel = info.ready ? 'Ready' : 'Setup Needed';
+    const statusLabel = info.ready ? 'Operational' : 'Setup Required';
+    let summaryText = 'Automated inquiry notifications and student confirmations are active.';
+    if (!info.ready) {
+        summaryText = 'Email delivery requires configuration. Open Configure to update settings.';
+    } else if (info.effective_provider === 'outbox') {
+        summaryText = 'Automated email capture is active in local preview mode.';
+    }
 
     let html = `
-        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center;">
-            <span><span class="badge ${badgeClass}">${escapeHtml(readyLabel)}</span></span>
-            <span><strong>Mode:</strong> ${escapeHtml(modeLabel)}</span>
-            <span><strong>Sender:</strong> ${escapeHtml(info.sender_email)}</span>
-            <span><strong>Admin:</strong> ${escapeHtml(info.admin_email)}</span>
-            <span><strong>Server:</strong> ${escapeHtml(info.smtp_server)}:${escapeHtml(info.smtp_port)}</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+            <span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span>
+            <span style="color: var(--text-muted);">${escapeHtml(summaryText)}</span>
         </div>
     `;
-    if (info.reason) {
-        const noteColor = info.ready ? 'var(--text-muted)' : 'var(--warning)';
-        const notePrefix = info.email_mode === 'auto' ? 'Fallback active: ' : '';
-        html += `<div style="margin-top: 0.55rem; color: ${noteColor};">${escapeHtml(notePrefix + info.reason)}</div>`;
-    }
-    if (info.effective_provider === 'outbox' || info.email_mode === 'outbox') {
-        html += `<div style="margin-top: 0.5rem;">Outbox folder: <code>${escapeHtml(info.outbox_dir)}</code></div>`;
+    if (!info.ready && info.reason) {
+        html += `<div style="margin-top: 0.55rem; color: var(--warning); font-size: 0.84rem;">${escapeHtml(info.reason)}</div>`;
     }
 
     emailStatusSummary.innerHTML = html;

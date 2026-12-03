@@ -343,3 +343,13 @@ def test_phone_validation_strictly_10_digits():
         },
     )
     assert res.status_code == 422
+
+
+def test_admin_ui_hides_internal_env_and_server_details():
+    js_res = client.get("/static/js/admin.js")
+    assert js_res.status_code == 200
+    js = js_res.text
+    assert "Invalid password. Please try again." in js
+    assert "Check ADMIN_PASSWORD in .env" not in js
+    assert "<strong>Sender:</strong>" not in js
+    assert "<strong>Server:</strong>" not in js
