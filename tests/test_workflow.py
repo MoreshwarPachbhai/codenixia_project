@@ -353,3 +353,16 @@ def test_admin_ui_hides_internal_env_and_server_details():
     assert "Check ADMIN_PASSWORD in .env" not in js
     assert "<strong>Sender:</strong>" not in js
     assert "<strong>Server:</strong>" not in js
+
+
+def test_student_confirmation_email_minimizes_spam_triggers():
+    from app.services.email_service import _render_student_confirmation_email
+
+    subject, text_body, html_body = _render_student_confirmation_email(
+        12, "Aniket Pardhi", "Cloud Computing & Architecture"
+    )
+    combined = f"{subject}\n{text_body}\n{html_body}".lower()
+    for trigger in ["100%", "money-back", "guarantee", "text-transform: uppercase"]:
+        assert trigger not in combined
+    assert "aniket" in combined
+    assert "cloud computing & architecture" in combined

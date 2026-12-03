@@ -1,5 +1,6 @@
 import html
 import os
+import re
 import smtplib
 import socket
 from datetime import datetime
@@ -225,7 +226,7 @@ def _build_mime_message(
     msg["From"] = formataddr((sender_name, sender_email))
     msg["To"] = to_email
     msg["Subject"] = subject
-    if reply_to:
+    if reply_to and reply_to.strip().lower() != sender_email.strip().lower():
         msg["Reply-To"] = reply_to
 
     msg.attach(MIMEText(text_body, "plain", "utf-8"))
@@ -438,11 +439,20 @@ def _send_via_webhook(
             _log_email_event(lead_id, email_type, to_email, subject, text_body, "sent", None, "webhook")
             return True, "sent", None
 
-        if resp.status_code == 404 or is_html_error:
+        if resp.status_code == 404:
             err = (
-                f"Webhook HTTP {resp.status_code}: Invalid or unauthorized Apps Script URL. "
+                "Webhook HTTP 404: Invalid or unauthorized Apps Script URL. "
                 "Verify Deploy -> Web app -> 'Execute as: Me', 'Who has access: Anyone', "
                 "and use the exact '/macros/s/<DEPLOYMENT_ID>/exec' URL (remove any '/u/0/' or '/dev')."
+            )
+        elif is_html_error:
+            cleaned = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", raw_text, flags=re.I | re.S)
+            cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+            cleaned = re.sub(r"\s+", " ", html.unescape(cleaned)).strip()
+            snippet = cleaned[:220] if cleaned else "HTML error page returned"
+            err = (
+                f"Webhook HTTP {resp.status_code} (Apps Script error): {snippet}. "
+                "If you switched to GmailApp, open script.google.com, Run once to authorize Gmail permissions, and re-deploy."
             )
         else:
             err = f"Webhook HTTP {resp.status_code}: {raw_text[:250]}"
@@ -657,35 +667,24 @@ def _render_admin_email(
 def _render_student_confirmation_email(
     lead_id: int, name: str, interest: str
 ) -> Tuple[str, str, str]:
-    subject = f"We received your Codenixia inquiry ({interest})"
+    first_name = name.strip().split()[0] if name.strip() else name
+    subject = f"Your Codenixia inquiry for {interest}"
     text_body = (
-        f"Hi {name},\n\n"
-        f"Thank you for contacting Codenixia regarding {interest} (Reference #{lead_id}).\n\n"
-        f"What happens next:\n"
-        f"- An admissions counselor will review your inquiry and respond within 24 hours.\n"
-        f"- Every program includes a verified Certificate of Completion with a unique credential ID, "
-        f"resume reviews, mock technical interviews, and partner referral support.\n"
-        f"- All enrollments are covered by our 7-day 100% money-back guarantee.\n\n"
+        f"Hi {first_name},\n\n"
+        f"Thanks for reaching out about our {interest} program. "
+        f"We received your details (inquiry #{lead_id}) and an admissions advisor will reply within 24 hours.\n\n"
+        f"If you would like to share your preferred batch timing or ask anything in the meantime, "
+        f"just reply directly to this email.\n\n"
         f"Best regards,\n"
-        f"Codenixia Admissions Team\n"
+        f"Codenixia Admissions\n"
         f"marvel16com@gmail.com"
     )
-    html_body = f"""
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #101828; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #D0D5DD; border-radius: 10px;">
-      <p style="font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #2F6BFF; margin: 0 0 8px;">Codenixia</p>
-      <h2 style="font-size: 20px; margin: 0 0 12px;">Thank you for your inquiry, {html.escape(name)}</h2>
-      <p style="font-size: 14px; line-height: 1.6; color: #475467; margin: 0 0 16px;">
-        We have logged your interest in <strong>{html.escape(interest)}</strong> (Reference #{lead_id}). Our admissions team will follow up with you within <strong>24 hours</strong>.
-      </p>
-      <div style="background: #F8FAFC; border: 1px solid #D0D5DD; border-radius: 8px; padding: 14px; font-size: 13px; color: #475467; line-height: 1.6;">
-        <div style="font-weight: 600; color: #101828; margin-bottom: 6px;">Included with every Codenixia program:</div>
-        <div>• Verified Certificate of Completion with secure credential ID</div>
-        <div>• Resume reviews, mock technical interviews &amp; partner referrals</div>
-        <div>• 100% money-back guarantee within the first 7 days</div>
-      </div>
-      <p style="margin: 20px 0 0; font-size: 12px; color: #475467;">Codenixia Admissions · marvel16com@gmail.com</p>
-    </div>
-    """
+    html_body = f"""<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #101828;">
+  <p style="margin: 0 0 12px;">Hi {html.escape(first_name)},</p>
+  <p style="margin: 0 0 12px;">Thanks for reaching out about our <strong>{html.escape(interest)}</strong> program. We received your details (inquiry #{lead_id}) and an admissions advisor will reply within 24 hours.</p>
+  <p style="margin: 0 0 12px;">If you would like to share your preferred batch timing or ask anything in the meantime, just reply directly to this email.</p>
+  <p style="margin: 16px 0 0; color: #475467;">Best regards,<br>Codenixia Admissions<br>marvel16com@gmail.com</p>
+</div>"""
     return subject, text_body, html_body
 
 
