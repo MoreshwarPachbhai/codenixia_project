@@ -3,14 +3,32 @@ const leadResponse = document.getElementById('lead-response');
 
 if (leadForm) {
     const submitBtn = leadForm.querySelector('button[type="submit"]');
+    const phoneInput = document.getElementById('lead-phone');
+
+    if (phoneInput) {
+        phoneInput.addEventListener('input', () => {
+            const digitsOnly = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+            if (phoneInput.value !== digitsOnly) {
+                phoneInput.value = digitsOnly;
+            }
+        });
+    }
 
     leadForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
+        const rawPhone = phoneInput ? phoneInput.value.trim() : '';
+        if (rawPhone && !/^\d{10}$/.test(rawPhone)) {
+            leadResponse.style.color = 'var(--danger)';
+            leadResponse.textContent = 'Phone number must be exactly 10 digits (no less, no more).';
+            phoneInput?.focus();
+            return;
+        }
+
         const payload = {
             name: document.getElementById('lead-name').value.trim(),
             email: document.getElementById('lead-email').value.trim(),
-            phone: document.getElementById('lead-phone').value.trim() || null,
+            phone: rawPhone || null,
             interest: document.getElementById('lead-interest').value,
             message: document.getElementById('lead-message').value.trim() || null,
         };

@@ -320,3 +320,26 @@ def test_webhook_rejects_placeholder_dev_and_404_html(monkeypatch):
     assert r3["status"] == "failed"
     assert "<!DOCTYPE" not in r3["error"]
     assert "Who has access: Anyone" in r3["error"]
+
+
+def test_phone_validation_strictly_10_digits():
+    # Valid 10 digits and None/empty
+    assert LeadCreateRequest(name="Sam", email="sam@example.com", phone="9876543210", interest="AI").phone == "9876543210"
+    assert LeadCreateRequest(name="Sam", email="sam@example.com", phone="", interest="AI").phone is None
+
+    # Less than 10, more than 10 (e.g. 12), or non-digits rejected
+    for bad_phone in ["123456789", "12345678901", "123456789012", "987-654-3210", "98765abcde"]:
+        with pytest.raises(ValidationError):
+            LeadCreateRequest(name="Sam", email="sam@example.com", phone=bad_phone, interest="AI")
+
+    # API endpoint rejects 12-digit phone with 422
+    res = client.post(
+        "/api/leads",
+        json={
+            "name": "Sam",
+            "email": "sam@example.com",
+            "phone": "123456789012",
+            "interest": "Cloud Computing & Architecture",
+        },
+    )
+    assert res.status_code == 422

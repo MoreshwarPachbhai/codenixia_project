@@ -26,7 +26,7 @@ def test_lead_creation():
     payload = {
         "name": "Jane Doe",
         "email": "jane.doe@example.com",
-        "phone": "555-0199",
+        "phone": "5550199123",
         "interest": "AI & Business Automation Bootcamp",
         "message": "Interested in weekend batches."
     }

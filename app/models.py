@@ -17,7 +17,19 @@ class LeadCreateRequest(BaseModel):
             raise ValueError("Field must contain at least 2 non-whitespace characters.")
         return cleaned
 
-    @field_validator("phone", "message")
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if not cleaned.isdigit() or len(cleaned) != 10:
+            raise ValueError("Phone number must be exactly 10 digits (numbers only).")
+        return cleaned
+
+    @field_validator("message")
     @classmethod
     def normalize_optional_text(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
