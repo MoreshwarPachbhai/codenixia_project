@@ -410,17 +410,19 @@ def _send_via_webhook(
         _log_email_event(lead_id, email_type, to_email, subject, text_body, "failed", reason, "webhook")
         return False, "failed", reason
 
+    sender_email = _get_sender_email()
     payload: Dict[str, Any] = {
         "to": to_email,
         "subject": subject,
         "text": text_body,
         "html": html_body,
-        "reply_to": reply_to or _get_sender_email(),
         "from_name": settings.SMTP_FROM_NAME or "Codenixia Admissions",
-        "from_email": _get_sender_email(),
+        "from_email": sender_email,
         "email_type": email_type,
         "lead_id": lead_id,
     }
+    if reply_to and reply_to.strip().lower() != sender_email.strip().lower():
+        payload["reply_to"] = reply_to
     if settings.EMAIL_WEBHOOK_SECRET:
         payload["secret"] = settings.EMAIL_WEBHOOK_SECRET
 
@@ -672,19 +674,18 @@ def _render_student_confirmation_email(
     text_body = (
         f"Hi {first_name},\n\n"
         f"Thanks for reaching out about our {interest} program. "
-        f"We received your details (inquiry #{lead_id}) and an admissions advisor will reply within 24 hours.\n\n"
-        f"If you would like to share your preferred batch timing or ask anything in the meantime, "
-        f"just reply directly to this email.\n\n"
-        f"Best regards,\n"
-        f"Codenixia Admissions\n"
-        f"marvel16com@gmail.com"
+        f"We received your message and an admissions advisor will reply within 24 hours.\n\n"
+        f"If you have any questions or preferred batch timings, feel free to reply directly to this email.\n\n"
+        f"Best,\n"
+        f"Codenixia Admissions"
     )
-    html_body = f"""<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #101828;">
-  <p style="margin: 0 0 12px;">Hi {html.escape(first_name)},</p>
-  <p style="margin: 0 0 12px;">Thanks for reaching out about our <strong>{html.escape(interest)}</strong> program. We received your details (inquiry #{lead_id}) and an admissions advisor will reply within 24 hours.</p>
-  <p style="margin: 0 0 12px;">If you would like to share your preferred batch timing or ask anything in the meantime, just reply directly to this email.</p>
-  <p style="margin: 16px 0 0; color: #475467;">Best regards,<br>Codenixia Admissions<br>marvel16com@gmail.com</p>
-</div>"""
+    html_body = (
+        f"<p>Hi {html.escape(first_name)},</p>"
+        f"<p>Thanks for reaching out about our {html.escape(interest)} program. "
+        f"We received your message and an admissions advisor will reply within 24 hours.</p>"
+        f"<p>If you have any questions or preferred batch timings, feel free to reply directly to this email.</p>"
+        f"<p>Best,<br>Codenixia Admissions</p>"
+    )
     return subject, text_body, html_body
 
 

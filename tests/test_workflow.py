@@ -362,7 +362,10 @@ def test_student_confirmation_email_minimizes_spam_triggers():
         12, "Aniket Pardhi", "Cloud Computing & Architecture"
     )
     combined = f"{subject}\n{text_body}\n{html_body}".lower()
-    for trigger in ["100%", "money-back", "guarantee", "text-transform: uppercase"]:
+    for trigger in ["100%", "money-back", "guarantee", "text-transform: uppercase", "style=", "reference #"]:
         assert trigger not in combined
     assert "aniket" in combined
     assert "cloud computing & architecture" in combined
+
+    js_res = client.get("/static/js/admin.js")
+    assert "MailApp.sendEmail(mail);" in js_res.text
