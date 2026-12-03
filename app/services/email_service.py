@@ -113,8 +113,12 @@ def is_resend_configured() -> bool:
 
 
 def is_webhook_configured() -> bool:
-    url = (settings.EMAIL_WEBHOOK_URL or "").strip()
-    return url.startswith("https://") or url.startswith("http://")
+    url = (settings.EMAIL_WEBHOOK_URL or "").strip().strip('"').strip("'")
+    if not (url.startswith("https://") or url.startswith("http://")):
+        return False
+    if "..." in url:
+        return False
+    return True
 
 
 def _get_sender_email() -> str:
@@ -383,10 +387,27 @@ def _send_via_webhook(
     lead_id: Optional[int],
     email_type: str,
 ) -> Tuple[bool, str, Optional[str]]:
+    url = (settings.EMAIL_WEBHOOK_URL or "").strip().strip('"').strip("'")
+    if "..." in url:
+        reason = (
+            "EMAIL_WEBHOOK_URL still contains the '...' placeholder. "
+            "Replace it with your real Google Apps Script Web App '/exec' URL."
+        )
+        _log_email_event(lead_id, email_type, to_email, subject, text_body, "skipped_no_config", reason, "webhook")
+        return False, "skipped_no_config", reason
+
     if not is_webhook_configured():
         reason = "EMAIL_WEBHOOK_URL is not configured."
         _log_email_event(lead_id, email_type, to_email, subject, text_body, "skipped_no_config", reason, "webhook")
         return False, "skipped_no_config", reason
+
+    if "script.google.com" in url and (url.endswith("/dev") or url.endswith("/edit")):
+        reason = (
+            "Invalid Google Apps Script URL ('/dev' or '/edit' cannot receive external POSTs). "
+            "Use the deployed Web App URL ending in '/exec' with 'Who has access: Anyone'."
+        )
+        _log_email_event(lead_id, email_type, to_email, subject, text_body, "failed", reason, "webhook")
+        return False, "failed", reason
 
     payload: Dict[str, Any] = {
         "to": to_email,
@@ -405,14 +426,26 @@ def _send_via_webhook(
     try:
         with httpx.Client(timeout=20.0, follow_redirects=True) as client:
             resp = client.post(
-                settings.EMAIL_WEBHOOK_URL,
+                url,
                 headers={"Content-Type": "application/json"},
                 json=payload,
             )
-        if 200 <= resp.status_code < 300:
+        raw_text = resp.text if isinstance(resp.text, str) else ""
+        body_lower = raw_text.lstrip().lower()
+        is_html_error = body_lower.startswith("<!doctype html") or body_lower.startswith("<html")
+
+        if 200 <= resp.status_code < 300 and not is_html_error:
             _log_email_event(lead_id, email_type, to_email, subject, text_body, "sent", None, "webhook")
             return True, "sent", None
-        err = f"Webhook HTTP {resp.status_code}: {resp.text[:300]}"
+
+        if resp.status_code == 404 or is_html_error:
+            err = (
+                f"Webhook HTTP {resp.status_code}: Invalid or unauthorized Apps Script URL. "
+                "Verify Deploy -> Web app -> 'Execute as: Me', 'Who has access: Anyone', "
+                "and use the exact '/macros/s/<DEPLOYMENT_ID>/exec' URL (remove any '/u/0/' or '/dev')."
+            )
+        else:
+            err = f"Webhook HTTP {resp.status_code}: {raw_text[:250]}"
         _log_email_event(lead_id, email_type, to_email, subject, text_body, "failed", err, "webhook")
         return False, "failed", err
     except Exception as exc:

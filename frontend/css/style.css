@@ -611,6 +611,7 @@ tbody tr:hover {
     color: var(--danger);
     margin-top: 0.25rem;
     max-width: 240px;
+    overflow-wrap: anywhere;
 }
 
 /* Tabs */

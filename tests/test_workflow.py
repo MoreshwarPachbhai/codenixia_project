@@ -281,3 +281,42 @@ def test_render_environment_auto_skips_blocked_smtp_and_flags_smtp_mode(monkeypa
     res = send_test_email("student@example.com")
     assert res["ok"] is True
     assert res["status"] == "sent_outbox"
+
+
+def test_webhook_rejects_placeholder_dev_and_404_html(monkeypatch):
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "webhook")
+
+    # Literal '...' placeholder
+    monkeypatch.setattr(
+        "app.services.email_service.settings.EMAIL_WEBHOOK_URL",
+        "https://script.google.com/macros/s/.../exec",
+    )
+    r1 = send_test_email("a@example.com")
+    assert r1["status"] == "skipped_no_config"
+    assert "placeholder" in r1["error"]
+
+    # '/dev' test deployment URL
+    monkeypatch.setattr(
+        "app.services.email_service.settings.EMAIL_WEBHOOK_URL",
+        "https://script.google.com/macros/s/AKfycb123/dev",
+    )
+    r2 = send_test_email("a@example.com")
+    assert r2["status"] == "failed"
+    assert "/exec" in r2["error"]
+
+    # 404 HTML response returns clean guidance instead of raw HTML
+    mock_resp = MagicMock()
+    mock_resp.status_code = 404
+    mock_resp.text = "<!DOCTYPE html><html><body>ppConfig</body></html>"
+    mock_client = MagicMock()
+    mock_client.__enter__.return_value = mock_client
+    mock_client.post.return_value = mock_resp
+    monkeypatch.setattr("app.services.email_service.httpx.Client", MagicMock(return_value=mock_client))
+    monkeypatch.setattr(
+        "app.services.email_service.settings.EMAIL_WEBHOOK_URL",
+        "https://script.google.com/macros/s/AKfycb123/exec",
+    )
+    r3 = send_test_email("a@example.com")
+    assert r3["status"] == "failed"
+    assert "<!DOCTYPE" not in r3["error"]
+    assert "Who has access: Anyone" in r3["error"]
