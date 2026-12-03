@@ -85,14 +85,37 @@
                         <div class="form-group">
                             <label for="cfg-email-mode">Delivery Mode</label>
                             <select id="cfg-email-mode">
-                                <option value="auto">Auto (SMTP if configured, else Local Outbox)</option>
-                                <option value="smtp">SMTP (Live Email Server Only)</option>
+                                <option value="auto">Auto (HTTPS API &rarr; SMTP &rarr; Local Outbox)</option>
+                                <option value="brevo">Brevo HTTPS API (Works on Render Free Tier)</option>
+                                <option value="resend">Resend HTTPS API (Works on Render Free Tier)</option>
+                                <option value="webhook">Webhook / Google Apps Script (Works on Render Free Tier)</option>
+                                <option value="smtp">SMTP (Local / Paid Host Only)</option>
                                 <option value="outbox">Local Outbox (.eml files &amp; Dashboard Preview)</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <label for="cfg-admin-email">Admissions / Admin Email</label>
                             <input type="email" id="cfg-admin-email" placeholder="marvel16com@gmail.com">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="cfg-brevo-key">Brevo API Key (HTTPS Port 443)</label>
+                            <input type="password" id="cfg-brevo-key" placeholder="xkeysib-... (optional)">
+                        </div>
+                        <div class="form-group">
+                            <label for="cfg-resend-key">Resend API Key (HTTPS Port 443)</label>
+                            <input type="password" id="cfg-resend-key" placeholder="re_... (optional)">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="cfg-webhook-url">Email Webhook URL (e.g., Google Apps Script)</label>
+                            <input type="url" id="cfg-webhook-url" placeholder="https://script.google.com/macros/s/.../exec">
+                        </div>
+                        <div class="form-group">
+                            <label for="cfg-webhook-secret">Webhook Secret (optional)</label>
+                            <input type="password" id="cfg-webhook-secret" placeholder="Optional shared secret">
                         </div>
                     </div>
                     <div class="grid-2">

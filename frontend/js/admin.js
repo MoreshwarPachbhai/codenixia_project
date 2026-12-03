@@ -153,12 +153,15 @@ async function loadEmailStatus() {
 }
 
 function renderEmailStatus(info) {
-    let modeLabel = 'SMTP';
-    if (info.email_mode === 'outbox') {
-        modeLabel = 'Local Outbox (.eml)';
-    } else if (info.email_mode === 'auto') {
-        modeLabel = info.smtp_configured ? 'Auto (Live SMTP)' : 'Auto (Local Outbox)';
-    }
+    const providerNames = {
+        brevo: 'Brevo HTTPS API',
+        resend: 'Resend HTTPS API',
+        webhook: 'HTTPS Webhook / Apps Script',
+        smtp: 'SMTP',
+        outbox: 'Local Outbox (.eml)',
+    };
+    const activeLabel = providerNames[info.effective_provider] || info.effective_provider || 'SMTP';
+    const modeLabel = info.email_mode === 'auto' ? `Auto (${activeLabel})` : activeLabel;
     const badgeClass = info.ready ? 'badge-sent' : 'badge-pending';
     const readyLabel = info.ready ? 'Ready' : 'Setup Needed';
 
@@ -166,9 +169,9 @@ function renderEmailStatus(info) {
         <div style="display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center;">
             <span><span class="badge ${badgeClass}">${escapeHtml(readyLabel)}</span></span>
             <span><strong>Mode:</strong> ${escapeHtml(modeLabel)}</span>
-            <span><strong>Server:</strong> ${escapeHtml(info.smtp_server)}:${escapeHtml(info.smtp_port)}</span>
             <span><strong>Sender:</strong> ${escapeHtml(info.sender_email)}</span>
             <span><strong>Admin:</strong> ${escapeHtml(info.admin_email)}</span>
+            <span><strong>Server:</strong> ${escapeHtml(info.smtp_server)}:${escapeHtml(info.smtp_port)}</span>
         </div>
     `;
     if (info.reason) {
@@ -188,6 +191,7 @@ function renderEmailStatus(info) {
     document.getElementById('cfg-smtp-server').value = info.smtp_server || 'smtp.gmail.com';
     document.getElementById('cfg-smtp-port').value = info.smtp_port || 587;
     document.getElementById('cfg-smtp-user').value = info.smtp_user || '';
+    document.getElementById('cfg-webhook-url').value = info.email_webhook_url || '';
 }
 
 async function loadLeads() {
@@ -505,6 +509,10 @@ emailConfigForm.addEventListener('submit', async (e) => {
         smtp_port: parseInt(document.getElementById('cfg-smtp-port').value, 10) || null,
         smtp_user: document.getElementById('cfg-smtp-user').value.trim() || null,
         smtp_password: document.getElementById('cfg-smtp-password').value || null,
+        brevo_api_key: document.getElementById('cfg-brevo-key').value.trim() || null,
+        resend_api_key: document.getElementById('cfg-resend-key').value.trim() || null,
+        email_webhook_url: document.getElementById('cfg-webhook-url').value.trim() || null,
+        email_webhook_secret: document.getElementById('cfg-webhook-secret').value.trim() || null,
         persist_to_env: document.getElementById('cfg-persist-env').checked,
     };
 
@@ -518,6 +526,9 @@ emailConfigForm.addEventListener('submit', async (e) => {
         if (res.ok) {
             renderEmailStatus(data.email);
             document.getElementById('cfg-smtp-password').value = '';
+            document.getElementById('cfg-brevo-key').value = '';
+            document.getElementById('cfg-resend-key').value = '';
+            document.getElementById('cfg-webhook-secret').value = '';
             setEmailFeedback('Email configuration updated.', 'var(--success)');
         } else {
             setEmailFeedback(data.detail || 'Failed to update configuration.', 'var(--danger)');

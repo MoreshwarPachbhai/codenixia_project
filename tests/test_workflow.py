@@ -211,3 +211,47 @@ def test_email_auto_mode_falls_back_to_outbox_when_unconfigured(monkeypatch, tmp
     assert result["ok"] is True
     assert result["status"] == "sent_outbox"
     assert len(list(outbox_dir.glob("*.eml"))) == 1
+
+
+def test_email_https_providers_brevo_resend_webhook(monkeypatch):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_client = MagicMock()
+    mock_client.__enter__.return_value = mock_client
+    mock_client.post.return_value = mock_resp
+    monkeypatch.setattr("app.services.email_service.httpx.Client", MagicMock(return_value=mock_client))
+
+    # Brevo
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "brevo")
+    monkeypatch.setattr("app.services.email_service.settings.BREVO_API_KEY", "xkeysib-test")
+    assert send_test_email("a@example.com")["status"] == "sent"
+
+    # Resend
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "resend")
+    monkeypatch.setattr("app.services.email_service.settings.RESEND_API_KEY", "re_test")
+    assert send_test_email("b@example.com")["status"] == "sent"
+
+    # Webhook
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "webhook")
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_WEBHOOK_URL", "https://script.google.com/macros/s/demo/exec")
+    assert send_test_email("c@example.com")["status"] == "sent"
+
+
+def test_email_auto_mode_handles_blocked_smtp_port_gracefully(monkeypatch, tmp_path):
+    outbox_dir = tmp_path / "blocked_smtp_outbox"
+    monkeypatch.setattr("app.services.email_service.OUTBOX_DIR", outbox_dir)
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_MODE", "auto")
+    monkeypatch.setattr("app.services.email_service.settings.BREVO_API_KEY", "")
+    monkeypatch.setattr("app.services.email_service.settings.RESEND_API_KEY", "")
+    monkeypatch.setattr("app.services.email_service.settings.EMAIL_WEBHOOK_URL", "")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_USER", "bot@codenixia.com")
+    monkeypatch.setattr("app.services.email_service.settings.SMTP_PASSWORD", "app-pass-123")
+    monkeypatch.setattr(
+        "app.services.email_service._open_smtp_client",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError(101, "Network is unreachable")),
+    )
+
+    result = send_test_email("student@example.com")
+    assert result["ok"] is True
+    assert result["status"] == "sent_outbox"
+    assert "Render Free Tier blocks outbound SMTP" in (result["error"] or "")

@@ -48,7 +48,7 @@ class TestEmailRequest(BaseModel):
 
 
 class EmailConfigUpdateRequest(BaseModel):
-    email_mode: Optional[Literal["auto", "smtp", "outbox"]] = None
+    email_mode: Optional[Literal["auto", "smtp", "brevo", "resend", "webhook", "outbox"]] = None
     smtp_server: Optional[str] = Field(None, max_length=255)
     smtp_port: Optional[int] = Field(None, ge=1, le=65535)
     smtp_user: Optional[str] = Field(None, max_length=255)
@@ -58,4 +58,8 @@ class EmailConfigUpdateRequest(BaseModel):
     smtp_use_tls: Optional[bool] = None
     admin_email: Optional[EmailStr] = None
     send_confirmation_email: Optional[bool] = None
+    brevo_api_key: Optional[str] = Field(None, max_length=255)
+    resend_api_key: Optional[str] = Field(None, max_length=255)
+    email_webhook_url: Optional[str] = Field(None, max_length=500)
+    email_webhook_secret: Optional[str] = Field(None, max_length=255)
     persist_to_env: bool = False

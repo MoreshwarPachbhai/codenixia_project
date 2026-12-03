@@ -161,6 +161,18 @@ def update_email_config(
         updates["SEND_CONFIRMATION_EMAIL"] = (
             "true" if payload.send_confirmation_email else "false"
         )
+    if payload.brevo_api_key is not None and payload.brevo_api_key.strip() != "":
+        settings.BREVO_API_KEY = payload.brevo_api_key.strip()
+        updates["BREVO_API_KEY"] = settings.BREVO_API_KEY
+    if payload.resend_api_key is not None and payload.resend_api_key.strip() != "":
+        settings.RESEND_API_KEY = payload.resend_api_key.strip()
+        updates["RESEND_API_KEY"] = settings.RESEND_API_KEY
+    if payload.email_webhook_url is not None:
+        settings.EMAIL_WEBHOOK_URL = payload.email_webhook_url.strip()
+        updates["EMAIL_WEBHOOK_URL"] = settings.EMAIL_WEBHOOK_URL
+    if payload.email_webhook_secret is not None and payload.email_webhook_secret.strip() != "":
+        settings.EMAIL_WEBHOOK_SECRET = payload.email_webhook_secret.strip()
+        updates["EMAIL_WEBHOOK_SECRET"] = settings.EMAIL_WEBHOOK_SECRET
 
     if payload.persist_to_env and updates:
         if not ENV_FILE.exists():

@@ -407,6 +407,7 @@ h1, h2, h3, h4 {
     justify-content: center;
     gap: 0.45rem;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .btn-primary, button[type="submit"], #login-btn {
@@ -565,7 +566,8 @@ th, td {
     text-align: left;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
-    word-break: break-word;
+    overflow-wrap: break-word;
+    word-break: normal;
 }
 
 th:first-child, td:first-child {
@@ -580,6 +582,7 @@ th {
     letter-spacing: 0.04em;
     color: var(--text-muted);
     background-color: var(--surface-subtle);
+    white-space: nowrap;
 }
 
 tbody tr:hover {
